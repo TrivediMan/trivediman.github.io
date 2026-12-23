@@ -381,6 +381,65 @@ body {
   .rv.rv-r { transform: translateX(22px); }
   .rv.rv-z { transform: scale(0.95); }
 }
+
+/* === Mobile Projects Visibility & Contrast Fix (v5) === */
+#projects, #chips, #projGrid, .proj {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+body.day .btn.p {
+  color: #ffffff !important;
+}
+body.day .hero h1 {
+  color: #0b1b36;
+}
+body.day .hero p, body.day .lead, body.day .about p, body.day .proj p, body.day .skills li, body.day .stats small {
+  color: #243b5e;
+}
+@media (max-width: 900px) {
+  #projects {
+    display: block !important;
+    position: relative;
+    z-index: 2;
+  }
+  #projGrid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+    min-height: 120px;
+  }
+  .proj {
+    display: flex !important;
+    min-height: auto !important;
+    transform: none !important;
+  }
+  .card, .stats div, .badge, .btn, .chip {
+    background: rgba(13, 20, 36, 0.90) !important;
+  }
+  body.day .card, body.day .stats div, body.day .badge, body.day .chip {
+    background: rgba(255, 255, 255, 0.94) !important;
+  }
+  body.day .btn {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #0b1b36 !important;
+  }
+  body.day .btn.p {
+    background: linear-gradient(135deg, #0a8a79, #2b5cd6) !important;
+    color: #ffffff !important;
+  }
+  #rbub {
+    max-width: min(240px, calc(100vw - 115px)) !important;
+    margin-bottom: 16px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  section, section .wrap, .about, .stats, .skills, #skillGrid, #chips, #projGrid, .proj {
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
+}
 </style>
 </head>
 <body class="intro">
@@ -554,8 +613,12 @@ function draw(c){
  $('#projGrid').innerHTML=projects.filter(p=>c==="All"||p.g.includes(c)).map(p=>`<div class="card proj" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare=".15"><h3>${p.t}</h3><p>${p.d}</p><div class="tags">${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="lk">${p.info?`<button class="go code" data-open="${projects.indexOf(p)}">View code &amp; explanation</button>`:''}<a class="go" href="${p.l}" target="_blank" rel="noopener">View on GitHub</a>${p.demo?`<a class="go live" href="${p.demo}" target="_blank" rel="noopener">Live demo</a>`:''}</div></div>`).join('');
  if(window.VanillaTilt&&matchMedia('(hover: hover) and (pointer: fine)').matches)VanillaTilt.init(document.querySelectorAll('#projGrid [data-tilt]'));
 }
-$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));draw(b.dataset.c)};
-draw("All");
+$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));draw(b.dataset.c||'All');};
+try{draw("All");}catch(err){console.error("draw error:",err);}
+window.addEventListener("DOMContentLoaded",function(){
+ var pg=document.getElementById("projGrid");
+ if(pg&&!pg.children.length&&typeof draw==="function"){try{draw("All");}catch(e){}}
+});
 if(window.VanillaTilt&&matchMedia('(hover: hover) and (pointer: fine)').matches)VanillaTilt.init(document.querySelectorAll('[data-tilt]:not(.proj)'));
 // nav
 $('#burger').onclick=()=>$('#links').classList.toggle('open');
@@ -846,6 +909,37 @@ draw("All");
   const ey=document.querySelector('.eyes');if(ey)ey.style.transform='translate('+dx+'px,'+dy+'px)';
  },{passive:true});
  const iv=setInterval(()=>{if(!document.body.classList.contains('intro')){clearInterval(iv);setTimeout(()=>{robo.hidden=false;robo.classList.add('pop');cur=section();say(msg[cur])},900)}},200);
+})();
+
+(function(){
+  function ensureProjectsRendered(){
+    var grid = document.getElementById('projGrid');
+    if(!grid) return;
+    if(grid.children.length === 0 && typeof projects !== 'undefined' && Array.isArray(projects)){
+      if(typeof draw === 'function'){
+        try{ draw('All'); }catch(e){}
+      }
+      if(grid.children.length === 0){
+        grid.innerHTML = projects.map(function(p){
+          return '<div class="card proj"><h3>'+p.t+'</h3><p>'+p.d+'</p><div class="tags">'+p.tags.map(function(t){return '<span>'+t+'</span>';}).join('')+'</div><div class="lk"><a class="go" href="'+p.l+'" target="_blank" rel="noopener">View on GitHub</a>'+(p.demo?'<a class="go live" href="'+p.demo+'" target="_blank" rel="noopener">Live demo</a>':'')+'</div></div>';
+        }).join('');
+      }
+    }
+  }
+  window.addEventListener('error', function(e){
+    var grid = document.getElementById('projGrid');
+    if(grid && grid.children.length === 0){
+      ensureProjectsRendered();
+      var note = document.createElement('div');
+      note.className = 'mono';
+      note.style.cssText = 'color:#ff7ad9;font-size:12px;margin-bottom:10px;';
+      note.textContent = 'Recovered from JS error: ' + (e.message || 'unknown') + ' @ line ' + (e.lineno || '?');
+      grid.parentNode.insertBefore(note, grid);
+    }
+  });
+  setTimeout(ensureProjectsRendered, 100);
+  setTimeout(ensureProjectsRendered, 800);
+  window.addEventListener('load', ensureProjectsRendered);
 })();
 </script>
 </body>
