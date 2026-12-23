@@ -34,7 +34,7 @@ nav .wrap{display:flex;align-items:center;justify-content:space-between;height:6
 .burger{display:none;background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}
 /* hero */
 .hero{min-height:100vh;display:flex;align-items:center;padding:110px 0 60px;position:relative}
-.hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:32px;align-items:center;width:100%}
+.hero .wrap{display:grid;grid-template-columns:1fr;gap:32px;align-items:center;width:100%;max-width:760px}
 .badge{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--gb);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--gs);padding:6px 14px;border-radius:99px;font-size:13px;color:var(--mute);margin-bottom:24px}
 .badge b{width:8px;height:8px;border-radius:50%;background:var(--a);box-shadow:0 0 0 4px rgba(56,225,198,.2)}
 h1{font-size:clamp(40px,6.4vw,76px);line-height:1.02;letter-spacing:-.035em;margin-bottom:22px}
@@ -253,6 +253,75 @@ body.day .tags span{background:rgba(10,138,121,.1)}
 #rtxt:after{content:'';display:inline-block;width:7px;height:14px;background:var(--a);margin-left:2px;vertical-align:-2px;animation:blink .8s steps(1) infinite}
 @media(max-width:700px){#rb{width:62px}#rbub{font-size:13px;margin-bottom:26px}}
 @media(prefers-reduced-motion:reduce){.rv,.img-rv{opacity:1!important;transform:none!important;clip-path:none!important}#rb,.arm,.eye,.ant,#robo.pop{animation:none}}
+
+/* === Cross-Device Smooth Animation & Performance Optimizations === */
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body {
+  touch-action: manipulation;
+  overscroll-behavior-y: none;
+}
+.card, .btn, .chip, .stats div, #aiFab, #rb {
+  -webkit-tap-highlight-color: transparent;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.card, .btn, .chip, .links a, .go {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.25s ease,
+              background-color 0.25s ease,
+              box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              color 0.2s ease;
+}
+/* Hardware-accelerated reveal transitions */
+.rv {
+  will-change: opacity, transform;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.img-rv {
+  will-change: clip-path, transform;
+}
+/* Disable heavy hover lifts & backdrop blurs where needed on touch/mobile for 60fps */
+@media (hover: none) and (pointer: coarse) {
+  .btn:hover, #aiFab:hover { transform: none; }
+  .btn:active, .chip:active, #aiFab:active { transform: scale(0.96); }
+}
+@media (max-width: 900px) {
+  /* Lighter blur radius on mobile/tablet prevents GPU frame drops */
+  .card, .stats div, .badge, .btn, .chip, nav {
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+  }
+  body:before {
+    animation-duration: 38s;
+  }
+  .hero {
+    min-height: 100svh;
+    padding: 96px 0 48px;
+  }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 0 18px; }
+  section { padding: 60px 0; }
+  .card { padding: 22px; border-radius: 16px; }
+  .stats { gap: 12px; margin-top: 40px; }
+  .stats div { padding: 16px; }
+  .stats b { font-size: 24px; }
+  .btns .btn { width: 100%; text-align: center; }
+  .contact .btns .btn { width: auto; flex: 1 1 calc(50% - 8px); min-width: 130px; }
+  #aiFab { padding: 11px 16px; font-size: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  #aiPanel { right: 12px; width: calc(100vw - 24px); height: min(74svh, 540px); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+}
+/* Respect reduced motion across all animations */
+@media (prefers-reduced-motion: reduce) {
+  .card, .btn, .chip, .rv, .img-rv, #prog { will-change: auto; }
+  body:before, #rb, .arm, .eye, .ant, .cur, .rl:after { animation: none !important; }
+}
 </style>
 </head>
 <body class="intro">
@@ -304,7 +373,7 @@ body.day .tags span{background:rgba(10,138,121,.1)}
    <a class="btn" href="#contact">Get in touch</a>
   </div>
  </div>
- <canvas id="net" aria-label="Rotating 3D neural network visual"></canvas>
+ 
 </div></header>
 
 <section id="about"><div class="wrap">
@@ -424,48 +493,16 @@ const cats=["All","ML","Analytics","SQL"];
 $('#chips').innerHTML=cats.map((c,i)=>`<button class="chip${i?'':' on'}" data-c="${c}">${c}</button>`).join('');
 function draw(c){
  $('#projGrid').innerHTML=projects.filter(p=>c==="All"||p.g.includes(c)).map(p=>`<div class="card proj" data-tilt data-tilt-max="8" data-tilt-glare data-tilt-max-glare=".15"><h3>${p.t}</h3><p>${p.d}</p><div class="tags">${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="lk">${p.info?`<button class="go code" data-open="${projects.indexOf(p)}">View code &amp; explanation</button>`:''}<a class="go" href="${p.l}" target="_blank" rel="noopener">View on GitHub</a>${p.demo?`<a class="go live" href="${p.demo}" target="_blank" rel="noopener">Live demo</a>`:''}</div></div>`).join('');
- if(window.VanillaTilt)VanillaTilt.init(document.querySelectorAll('#projGrid [data-tilt]'));
+ if(window.VanillaTilt&&matchMedia('(hover: hover) and (pointer: fine)').matches)VanillaTilt.init(document.querySelectorAll('#projGrid [data-tilt]'));
 }
 $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));draw(b.dataset.c)};
 draw("All");
-if(window.VanillaTilt)VanillaTilt.init(document.querySelectorAll('[data-tilt]:not(.proj)'));
+if(window.VanillaTilt&&matchMedia('(hover: hover) and (pointer: fine)').matches)VanillaTilt.init(document.querySelectorAll('[data-tilt]:not(.proj)'));
 // nav
 $('#burger').onclick=()=>$('#links').classList.toggle('open');
 $('#links').onclick=e=>{if(e.target.tagName==='A')$('#links').classList.remove('open')};
 const secs=[...document.querySelectorAll('section')],navA=[...document.querySelectorAll('.links a:not(.cta)')];
 addEventListener('scroll',()=>{let cur='';secs.forEach(s=>{if(scrollY>=s.offsetTop-140)cur=s.id});navA.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur))},{passive:true});
-// 3D neural network
-(function(){
- const cv=$('#net'),ctx=cv.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const layers=[4,7,7,3],nodes=[],edges=[];
- layers.forEach((n,l)=>{for(let i=0;i<n;i++)nodes.push({l,x:(l-1.5)*1.25,y:(i-(n-1)/2)*.55,z:(Math.sin(i*2.1+l)*.55)})});
- nodes.forEach((a,i)=>nodes.forEach((b,j)=>{if(b.l===a.l+1)edges.push([i,j,Math.random()])}));
- let W,H,ry=.5,rx=.18,tx=0,ty=0,drag=false,lx=0,ly=0,t=0;
- function size(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
- addEventListener('resize',size);size();
- cv.onpointerdown=e=>{drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId)};
- cv.onpointerup=()=>drag=false;
- cv.onpointermove=e=>{if(!drag)return;ry+=(e.clientX-lx)*.01;rx+=(e.clientY-ly)*.006;lx=e.clientX;ly=e.clientY};
- const col=['#38e1c6','#6c8cff','#ff7ad9'];
- function proj(n){let x=n.x,y=n.y,z=n.z;const c=Math.cos(ry),s=Math.sin(ry);let x1=x*c-z*s,z1=x*s+z*c;const c2=Math.cos(rx),s2=Math.sin(rx);let y1=y*c2-z1*s2,z2=y*s2+z1*c2;const f=3.4/(3.4+z2),sc=Math.min(W,H*1.5)*.2;return{x:W/2+x1*sc*f,y:H/2+y1*sc*f,f,z:z2}}
- function frame(){
-  if(!reduce&&!drag)ry+=.004;t+=.012;
-  ctx.clearRect(0,0,W,H);
-  const p=nodes.map(proj);
-  edges.forEach(([i,j,r])=>{
-   const a=p[i],b=p[j],al=.08+.22*((a.f+b.f)/2-.7);
-   ctx.strokeStyle=`rgba(108,140,255,${Math.max(al,.05)})`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-   const k=(t*.6+r)%1;ctx.fillStyle=col[nodes[i].l%3];ctx.globalAlpha=.85*(1-Math.abs(k-.5)*1.4);ctx.beginPath();ctx.arc(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,1.8*a.f,0,7);ctx.fill();ctx.globalAlpha=1;
-  });
-  [...p.keys()].sort((a,b)=>p[b].z-p[a].z).forEach(i=>{
-   const q=p[i],c=col[nodes[i].l%3];
-   ctx.shadowColor=c;ctx.shadowBlur=14*q.f;ctx.fillStyle=c;ctx.beginPath();ctx.arc(q.x,q.y,5.5*q.f,0,7);ctx.fill();ctx.shadowBlur=0;
-  });
-  requestAnimationFrame(frame);
- }
- frame();
-})();
-
 // built-in assistant: answers from the portfolio data above, fully offline
 (function(){
  const key=[["robust","house","price","predictor","real","estate","property","streamlit"],["smart","outcome","completion","dropout","learner","adaboost","bagging","course"],["movie","tmdb","cosine","film","similar"],["book","books","collaborative","popularity","novel","isbn","amazon","rating"],["spread","locator","distribution","qq","probability"],["logistics","ecommerce","delivery","route","gigantic"],["edtech","student","placement","attendance","institute"],["apple","checkout","conversion"],["hardik","pandya","cricket","icc","batting","player"],["library","management"]];
