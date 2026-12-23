@@ -202,7 +202,7 @@ body.reveal>*{transition:opacity 1s ease,transform 1s ease}
 .rl:after{content:'';display:inline-block;width:8px;height:16px;background:var(--a);margin-left:4px;vertical-align:-3px;animation:blink .8s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .bar{width:min(260px,60vw);height:3px;border-radius:3px;background:rgba(255,255,255,.12);margin:26px auto 0;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b),var(--c));animation:load 3.4s cubic-bezier(.4,0,.2,1) forwards}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b),var(--c));animation:load 2.1s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes load{to{width:100%}}
 #skip{position:absolute;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));background:var(--glass);border:1px solid var(--gb);color:var(--mute);border-radius:99px;padding:8px 18px;font:500 14px 'Space Grotesk',sans-serif;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 #skip:hover{color:var(--text)}
@@ -322,6 +322,65 @@ body {
   .card, .btn, .chip, .rv, .img-rv, #prog { will-change: auto; }
   body:before, #rb, .arm, .eye, .ant, .cur, .rl:after { animation: none !important; }
 }
+
+/* === Mobile Lag Fix & Snappier Animations (v4) === */
+/* Faster, snappier base transitions across all devices */
+.card, .btn, .chip, .links a, .go {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.18s ease,
+              background-color 0.18s ease,
+              box-shadow 0.18s ease,
+              color 0.15s ease !important;
+}
+.rv {
+  transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.img-rv {
+  transition: clip-path 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s ease !important;
+}
+/* Aggressive GPU/CPU lag fix for mobile & tablet */
+@media (max-width: 900px) {
+  body:before {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+  /* Removing heavy backdrop-filter on mobile eliminates scroll jank */
+  .card, .stats div, .badge, .btn, .chip, nav, #rbub, .links, .rm, .pm {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .card, .stats div, .badge, .btn, .chip {
+    background: rgba(13, 20, 36, 0.88) !important;
+  }
+  nav {
+    background: rgba(10, 16, 30, 0.92) !important;
+  }
+  body.day .card, body.day .stats div, body.day .badge, body.day .btn, body.day .chip {
+    background: rgba(255, 255, 255, 0.92) !important;
+  }
+  body.day nav {
+    background: rgba(246, 250, 255, 0.95) !important;
+  }
+  #aiPanel, .rb, .pmb {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  /* Reduce over-allocated will-change layers on mobile */
+  .card, .btn, .chip, .stats div, #aiFab, #rb {
+    will-change: auto !important;
+  }
+  /* Keep animations snappy on mobile */
+  .rv {
+    transform: translateY(18px);
+    transition: opacity 0.28s ease-out, transform 0.3s ease-out !important;
+  }
+  .rv.rv-l { transform: translateX(-22px); }
+  .rv.rv-r { transform: translateX(22px); }
+  .rv.rv-z { transform: scale(0.95); }
+}
 </style>
 </head>
 <body class="intro">
@@ -346,8 +405,8 @@ body {
  function end(){if(done)return;done=true;b.classList.add('reveal');b.classList.remove('intro');el.classList.add('out');setTimeout(function(){el.remove();b.classList.remove('reveal')},1300)}
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){end();return}
  var txt='AI / ML Data Scientist',i=0;
- setTimeout(function t(){if(done)return;rl.textContent=txt.slice(0,++i);if(i<txt.length)setTimeout(t,48)},2000);
- setTimeout(end,3500);
+ setTimeout(function t(){if(done)return;rl.textContent=txt.slice(0,++i);if(i<txt.length)setTimeout(t,30)},2000);
+ setTimeout(end,2200);
  el.addEventListener('click',end);
  addEventListener('keydown',function(e){if(e.key==='Escape'||e.key==='Enter')end()});
  document.getElementById('skip').onclick=end;
